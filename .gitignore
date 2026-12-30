@@ -26,3 +26,5 @@ temp/
 *.tar
 build/
 dist/
+# ── Local Skeleton checkout ──────────────────────────────────────────────────
+/app/
