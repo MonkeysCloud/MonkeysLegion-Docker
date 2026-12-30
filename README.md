@@ -43,3 +43,7 @@ Use a tag or digest rather than `latest` for reproducible deployments. The quick
 ## Production status
 
 The Compose setup is for local development and has **not been tested in production**. Its credentials are local-only examples. Review TLS, secret management, file permissions, and backups before deploying. The smoke test does not verify hosted HTTPS or production mail delivery.
+
+## License
+
+The runtime configuration and scripts in this repository are licensed under the [MIT License](LICENSE). Third-party software in the image retains its own licenses.
