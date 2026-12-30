@@ -1,0 +1,39 @@
+services:
+  app:
+    image: ${MONKEYSLEGION_IMAGE:-monkeyslegion-runtime:local}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    volumes:
+      - ${APP_DIR:-./app}:/var/www/html
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: monkeyslegion
+      DB_USERNAME: ml
+      DB_PASSWORD: ${MYSQL_PASSWORD:-ml_local_only}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_local_only}
+      MYSQL_DATABASE: monkeyslegion
+      MYSQL_USER: ml
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ml_local_only}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql --protocol=TCP -h 127.0.0.1 -u\"$${MYSQL_USER}\" \"$${MYSQL_DATABASE}\" -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+volumes:
+  db_data:
