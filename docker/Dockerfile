@@ -5,7 +5,8 @@ LABEL maintainer="MonkeysCloud <dev@monkeys.cloud>" \
       org.opencontainers.image.title="MonkeysLegion" \
       org.opencontainers.image.description="Nginx + PHP-FPM runtime for MonkeysLegion apps" \
       org.opencontainers.image.url="https://github.com/MonkeysCloud/monkeyslegion" \
-      org.opencontainers.image.source="https://github.com/MonkeysCloud/MonkeysLegion-Docker"
+      org.opencontainers.image.source="https://github.com/MonkeysCloud/MonkeysLegion-Docker" \
+      org.opencontainers.image.licenses="MIT"
 
 # -------- system packages ----------
 RUN apk add --no-cache --virtual build-deps $PHPIZE_DEPS \
@@ -15,6 +16,8 @@ RUN docker-php-ext-install pdo pdo_mysql mbstring intl opcache bcmath exif gd xm
 
 # -------- Composer ----------
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+COPY LICENSE /usr/local/share/licenses/monkeyslegion-docker/LICENSE
 
 WORKDIR /var/www/html
 
