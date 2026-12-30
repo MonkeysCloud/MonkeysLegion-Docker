@@ -35,7 +35,7 @@ test "$(curl -fsS --max-time 10 "$url/healthz")" = OK
 test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$url/")" = 200
 
 # Check the same PHP-FPM worker environment and MySQL credentials used by the app.
-cat >"$APP_DIR/public/compose-db-probe.php" <<'PHP'
+docker compose exec -T app sh -c 'umask 022; cat > /var/www/html/public/compose-db-probe.php' <<'PHP'
 <?php
 
 declare(strict_types=1);
