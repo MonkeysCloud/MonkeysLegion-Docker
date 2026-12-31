@@ -12,7 +12,10 @@ LABEL maintainer="MonkeysCloud <dev@monkeys.cloud>" \
 RUN apk add --no-cache --virtual build-deps $PHPIZE_DEPS \
     && apk add --no-cache nginx bash curl git mysql-client libpq icu-dev jpeg-dev libpng-dev oniguruma-dev libxml2-dev zlib-dev unzip tzdata supervisor
 # -------- PHP extensions ----------
-RUN docker-php-ext-install pdo pdo_mysql mbstring intl opcache bcmath exif gd xml
+RUN docker-php-ext-install pdo pdo_mysql mbstring intl opcache bcmath exif gd xml \
+    && pecl install redis-6.3.0 \
+    && docker-php-ext-enable redis \
+    && rm -rf /tmp/pear
 
 # -------- Composer ----------
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

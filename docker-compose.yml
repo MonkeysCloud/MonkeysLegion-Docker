@@ -13,10 +13,14 @@ services:
       DB_DATABASE: monkeyslegion
       DB_USERNAME: ml
       DB_PASSWORD: ${MYSQL_PASSWORD:-ml_local_only}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:80"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   db:
@@ -34,6 +38,16 @@ services:
       timeout: 5s
       retries: 30
       start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    # Disposable local auth state; Redis is not published to the host.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
 
 volumes:
   db_data:
