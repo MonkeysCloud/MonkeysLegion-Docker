@@ -28,13 +28,24 @@ docker compose run --rm --no-deps --entrypoint composer -e COMPOSER_ALLOW_SUPERU
     create-project --no-install --no-scripts --no-interaction --prefer-dist \
     monkeyscloud/monkeyslegion-skeleton . 2.5.6
 docker compose run --rm --no-deps --entrypoint setup-monkeyslegion-app app
+# Exercise the real production auth configuration, not the local in-memory fallback.
+# Write in place so setup's owner, group and permissions on .env stay intact.
+docker compose run --rm --no-deps --entrypoint sh app -ec '
+    grep -vE "^(APP_ENV|APP_DEBUG)=" .env > /tmp/production.env
+    printf "\nAPP_ENV=production\nAPP_DEBUG=false\n" >> /tmp/production.env
+    cat /tmp/production.env > .env
+'
 
 docker compose up -d --wait --wait-timeout 180
 url="http://$(docker compose port app 80)"
 test "$(curl -fsS --max-time 10 "$url/healthz")" = OK
-test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$url/")" = 200
+test "$(curl -fsS --max-time 10 -o "$work/home.html" -w '%{http_code}' "$url/")" = 200
+if grep -Eq '<b>(Warning|Fatal error)</b>|Internal Server Error' "$work/home.html"; then
+    echo 'Unexpected error text in the production-mode home page.' >&2
+    exit 1
+fi
 
-# Check the same PHP-FPM worker environment and MySQL credentials used by the app.
+# Check the same PHP-FPM worker environment and connections used by the app.
 docker compose exec -T app sh -c 'umask 022; cat > /var/www/html/public/compose-db-probe.php' <<'PHP'
 <?php
 
@@ -45,9 +56,14 @@ $db = new PDO(
     getenv('DB_USERNAME'),
     getenv('DB_PASSWORD'),
 );
-echo $db->query('SELECT 1')->fetchColumn();
+$redis = new Redis();
+$redis->connect(getenv('REDIS_HOST'), (int) getenv('REDIS_PORT'), 2.0);
+if (!$redis->ping()) {
+    throw new RuntimeException('Redis did not respond');
+}
+echo $db->query('SELECT 1')->fetchColumn() . ':redis-ok';
 PHP
-test "$(curl -fsS --max-time 10 "$url/compose-db-probe.php")" = 1
+test "$(curl -fsS --max-time 10 "$url/compose-db-probe.php")" = '1:redis-ok'
 docker compose stop --timeout 10 app
 test "$(docker inspect "$(docker compose ps -aq app)" --format '{{.State.ExitCode}}')" = 0
-echo 'Compose smoke passed: nginx health, Skeleton HTTP 200, MySQL through PHP-FPM, clean stop.'
+echo 'Compose smoke passed: nginx health, production-mode Skeleton HTTP 200, MySQL and Redis through PHP-FPM, clean stop.'
